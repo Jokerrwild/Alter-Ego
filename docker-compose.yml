@@ -1,0 +1,20 @@
+services:
+  macready-backend:
+    build:
+      context: ./agent-zero
+      dockerfile: DockerfileLocal
+      args:
+        BRANCH: local
+    image: macready-agent-zero:local
+    container_name: macready-backend
+    ports:
+      - "127.0.0.1:5080:80"
+    volumes:
+      - ./macready-usr:/a0/usr
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    restart: unless-stopped

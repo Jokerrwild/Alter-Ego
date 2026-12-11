@@ -1,0 +1,25 @@
+{
+  "name": "macready-ui",
+  "productName": "MacReady",
+  "version": "0.1.0",
+  "description": "MacReady desktop frontend: always-listening voice assistant with a spherical audio visualizer, backed by Agent Zero and Lemonade Server.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "start:debug": "electron . --no-sandbox --debug",
+    "selftest": "electron . --no-sandbox --selftest",
+    "test": "electron . --no-sandbox --selftest"
+  },
+  "keywords": [
+    "macready",
+    "agent-zero",
+    "electron",
+    "voice-assistant"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "electron": "^43.1.1"
+  }
+}

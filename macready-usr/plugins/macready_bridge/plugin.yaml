@@ -1,0 +1,7 @@
+name: macready_bridge
+title: MacReady Bridge
+description: Lightweight HTTP bridge plugin connecting the MacReady Electron desktop frontend to Agent Zero.
+version: 0.1.0
+always_enabled: true
+per_project_config: false
+per_agent_config: false

@@ -1,0 +1,34 @@
+# Upstream Agent Zero clone (kept separate from MacReady project repo)
+agent-zero/
+
+# Electron / Node dependencies & build artifacts
+macready-ui/node_modules/
+macready-ui/dist/
+*.log
+
+# MacReady runtime state & secrets (keep custom plugins & model presets tracked)
+macready-usr/.env
+macready-usr/chats/
+macready-usr/memory/
+macready-usr/uploads/
+macready-usr/workdir/
+macready-usr/plugin_data/
+macready-usr/scheduler/
+macready-usr/tmp/
+macready-usr/knowledge/
+macready-usr/projects/
+macready-usr/skills/
+macready-usr/api/
+macready-usr/.gitkeep
+macready-usr/plugins/_oauth/
+macready-usr/plugins/_office/
+macready-usr/plugins/_whisper_stt/
+macready-usr/plugins/**/*.bak
+macready-usr/plugins/**/*.lock
+macready-usr/**/__pycache__/
+*.pyc
+
+# Obsidian volatile UI state
+vault/.obsidian/workspace.json
+vault/.obsidian/workspace-mobile.json
+vault/99-Attachments/
