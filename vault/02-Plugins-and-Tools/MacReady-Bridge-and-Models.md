@@ -1,7 +1,7 @@
 # MacReady Backend, Lemonade Models & `macready_bridge` Plugin
 
-**Last Updated:** 2026-12-11 09:23:49 -05:00  
-**Current Phase:** Section 2 Complete · Ready to Resume at Section 3 (`macready-ui/` Two-Way Voice Pipeline)
+**Last Updated:** 2026-12-11 18:50:19 -05:00  
+**Current Phase:** Sections 1–5 Complete · MacReady Desktop Voice Assistant Ready to Launch (`MacReady.bat`)
 
 ---
 
@@ -55,7 +55,33 @@
     - Lemonade Server (`http://127.0.0.1:13305/api/v1`): `transcribe(audio, opts)` (`Whisper-Large-v3-Turbo` on NPU via `/audio/transcriptions`) and `speak(text, opts)` (`kokoro-v1` on CPU via `/audio/speech`, returns WAV `Uint8Array`).
     - All 4 Lemonade models (`Gemma-4-12B-it-GGUF` GPU, `embeddinggemma-300m-GGUF` GPU, `kokoro-v1` CPU, `Whisper-Large-v3-Turbo` NPU) verified resident simultaneously.
   - **Verified End-to-End:** `MacReady.bat --selftest` passed all 7 checks (`exit=0`): `backend health`, `lemonade text-to-speech`, `mute blocks transcription`, `lemonade speech-to-text`, `backend chat`, `backend reply via status polling` (`READY`), and `backend control (stop)`.
-- **Next Sections (Proceed Step-by-Step with Report After Each):**
-  - **Section 3:** Wire two-way voice pipeline in `index.html` (always-listening mic VAD -> Whisper STT -> Agent Zero -> Kokoro TTS -> WebGL sphere, pausing mic capture while speaking to prevent echo).
-  - **Section 4:** Visual state machine (Idle / Listening / Thinking / Speaking) + collapsible HUD drawer with Mute, Stop, text input, and transcript.
-  - **Section 5:** Create `macready-usr/agents/macready/` voice-tuned persona and run end-to-end verification.
+- **Section 3 Complete (Two-Way Always-Listening Voice Pipeline):**
+  - **Voice Engine (`macready-ui/voice-pipeline.js`):** Implements `MacReadyVoicePipeline` plus UMD-exported pure helpers (`computeRms`, `encodeWav16k`, `stripMarkdownForSpeech`, `isNoiseTranscript`).
+  - **Always-Listening VAD:** Captures mono mic audio (`echoCancellation`, `noiseSuppression`, `autoGainControl`) with a ~400ms pre-speech ring buffer so opening syllables are never clipped; triggers on RMS ≥ `0.018`, ends after `1200ms` silence (or `20s` max), downsamples to 16 kHz 16-bit PCM WAV, and transcribes via `window.macreadyAPI.transcribe` (`Whisper-Large-v3-Turbo`).
+  - **Echo-Proof Audio Routing:** Mic feeds the shared `AnalyserNode` through `micAnalyserGain` (gated `1.0` only during `listening`/`hearing`, `0.0` during `muted`/`thinking`/`speaking`). Kokoro TTS playback (`AudioBufferSourceNode`) connects in parallel to `analyser` (visuals) and `audioCtx.destination` (speakers), while `analyser` is never connected to speakers.
+  - **On-Screen Voice Bar (`macready-ui/index.html`):** Added floating `#voice-bar` with live status dot/label, **Mute / Unmute** button synced with tray and `Ctrl+Alt+M`, and **Stop** button (shown while thinking/speaking/transcribing) to interrupt MacReady immediately. Auto-starts always-listening on launch.
+  - **Verified:** Syntax-checked `index.html` inline script and `voice-pipeline.js`, and passed all 5 automated Node unit tests (`computeRms`, `encodeWav16k`, `stripMarkdownForSpeech`, `isNoiseTranscript`, `MacReadyVoicePipeline` state transitions; `exit=0`).
+- **Section 4 Complete (Visual State Machine & Collapsible HUD Drawer):**
+  - **Live Log Streaming (`voice-pipeline.js`):** Added `onLogs` callback to `MacReadyVoicePipeline` so incremental Agent Zero tool/thinking log entries stream into the HUD during polling.
+  - **WebGL Visual State Machine (`index.html`):** Added `getVisualTargets()` + `lerpVec3()` smooth shader uniform interpolation across all states:
+    - `listening`: User's configured theme palette
+    - `hearing`: Cyan-boosted glow (`1.25x`) reacting to mic input
+    - `transcribing` / `thinking`: Warm amber/violet palette (`1.18x` glow, `1.45x` cycle speed) with a synthetic rhythmic breathing pulse (`Math.sin`/`Math.cos`) so the sphere animates while Agent Zero reasons
+    - `speaking`: User theme + electric-blue accent (`1.30x` glow) reacting to Kokoro TTS audio
+    - `muted`: Dimmed slate + red accent (`0.55x` glow, `0.35x` cycle speed) for unmistakable at-a-glance mute status
+  - **Collapsible Translucent HUD Drawer (`index.html`):** Toggled via `HUD` button in `#voice-bar` or `Ctrl+H` (`Esc` closes); calls `api.setConfiguring(true)` while open so clicks work even in "Always on Bottom" desktop mode. Includes scrollable live transcript & tool-step feed, text composer (`Enter` to send, works even while muted), and quick **Nudge** / **New** / **Close** buttons.
+  - **Verified:** Passed all 4 automated checks (`exit=0`): `index.html` syntax, all HUD & voice-bar DOM IDs, visual state helpers, and live `onLogs` streaming during `sendTextTurn` polling.
+- **Section 5 Complete (MacReady Voice-Tuned Agent Profile & E2E Verification):**
+  - **Custom Agent Profile (`macready-usr/agents/macready/`):**
+    - `agent.yaml` (`title: MacReady`)
+    - `prompts/agent.system.main.role.md` — Jarvis-style autonomous AI identity leveraging Agent Zero tools and persistent memory.
+    - `prompts/agent.system.main.specifics.md` — Voice-first delivery rules (1–3 concise spoken sentences by default, no raw Markdown tables or read-aloud URLs/code blocks).
+  - **Wired into Frontend (`macready-ui/main.js`):** Set `DEFAULT_CONFIG.agentProfile = 'macready'` (with fallback migration for existing `%APPDATA%\MacReady\config.json`).
+  - **Verified End-to-End:** Confirmed `helpers.subagents.get_available_agents_dict(None)` discovers `macready` (`title: MacReady`), and `MacReady.bat --selftest` passed all 7 live checks (`exit=0`) using the `macready` profile.
+- **How to Launch MacReady:**
+  - Run `a:\AI-Projects\Agent-Zero\macready-ui\MacReady.bat` (or `--debug` for logs).
+  - Speak naturally anytime, press **Mute** (or `Ctrl+Alt+M` / tray menu) to mute/unmute, press **HUD** (or `Ctrl+H`) to expand the text/transcript drawer, and press **Stop** to interrupt mid-turn or mid-speech.
+- **Optional Next Upgrades (When Ready):**
+  - Commit & push Sections 3–5 to `https://github.com/Jokerrwild/Alter-Ego.git`.
+  - Install `a0` CLI (`_a0_connector`) on Windows 11 Pro for controlled backend host file/PowerShell access.
+  - Switch `_model_config` to `MacReady Fast` (`Gemma-4-E4B-it-GGUF`) if faster voice turn latency is desired over `Gemma-4-12B-it-GGUF`.

@@ -252,3 +252,57 @@ Each entry follows this structure:
   2. Created root `.gitignore` excluding `agent-zero/`, `macready-ui/node_modules/`, `macready-usr/.env`, runtime data directories, `__pycache__/`, and volatile Obsidian workspace files while tracking `AGENT.md`, `WORKLOG.md`, `docker-compose.yml`, `vault/`, `macready-ui/` source files, and `macready-usr/plugins/{macready_bridge,_model_config}/`.
   3. Initialized Git on branch `main`, added `origin` (`https://github.com/Jokerrwild/Alter-Ego.git`), verified staged files, committed, and force-pushed to `origin/main`.
 - **Amplifying notes:** Upstream `agent-zero/` remains untouched on its own `agent0ai/agent-zero` remote.
+
+---
+
+## 2026-12-11 18:40:17 -05:00
+
+- **Title:** Section 3 Complete — Two-Way Always-Listening Voice Pipeline & Mute Control Bar
+- **Description:** Built the modular two-way voice pipeline (`voice-pipeline.js`) and wired always-listening VAD, Whisper STT, Agent Zero turn polling, Kokoro TTS playback, and on-screen Mute/Stop controls into `macready-ui/index.html`.
+- **Detailed actions taken:**
+  1. Created `a:\AI-Projects\Agent-Zero\macready-ui\voice-pipeline.js` (`MacReadyVoicePipeline`, `computeRms`, `encodeWav16k`, `stripMarkdownForSpeech`, `isNoiseTranscript`) with ~400ms pre-speech ring buffer, RMS VAD, 16 kHz 16-bit PCM WAV encoding, echo-proof parallel TTS/analyser routing, and Markdown sanitization for natural Kokoro speech.
+  2. Updated `a:\AI-Projects\Agent-Zero\macready-ui\index.html` to load `voice-pipeline.js`, default to microphone input (`default`), auto-start always-listening on launch, and add the floating `#voice-bar` with live status indicator, **Mute / Unmute** button (synced with tray & `Ctrl+Alt+M`), and **Stop** interrupt button.
+  3. Caught and fixed two edge cases during implementation/testing: parallel TTS routing (`source -> analyser` and `source -> destination` so `analyser` never connects to speakers) and `setMuted(true)` handling when called from `idle` state.
+  4. Verified inline script syntax in `index.html` and ran automated unit tests against `voice-pipeline.js` under Electron's Node 24.18.0 (`exit=0`, all 5 checks passed).
+  5. Synced `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md` with Section 3 details.
+- **Amplifying notes:** Stopping here for Section 3 report; awaiting user approval to begin Section 4 (Visual State Machine & Collapsible HUD Drawer).
+
+---
+
+## 2026-12-11 18:43:12 -05:00
+
+- **Title:** Section 4 Complete — WebGL Visual State Machine & Collapsible HUD Drawer
+- **Description:** Implemented smooth WebGL state-driven sphere visuals (including a synthetic breathing pulse during thinking) and a collapsible translucent HUD drawer with live Agent Zero tool-step streaming and text input.
+- **Detailed actions taken:**
+  1. Added `onLogs` callback to `MacReadyVoicePipeline` in `macready-ui/voice-pipeline.js` to emit incremental Agent Zero log steps during `status` polling.
+  2. Implemented `getVisualTargets()` and `lerpVec3()` in `macready-ui/index.html` to smoothly interpolate shader colors, glow, and cycle speed across `listening`, `hearing`, `transcribing`/`thinking` (with synthetic rhythmic pulse), `speaking`, and `muted`.
+  3. Added the collapsible `#hud-drawer` panel (toggled via `HUD` button or `Ctrl+H`, closed with `Esc`) featuring a scrollable transcript + live tool-step feed, text composer (works even while muted), and **Nudge** / **New** / **Close** buttons, coordinating `api.setConfiguring(...)` with the settings modal.
+  4. Verified `index.html` syntax, DOM IDs, visual helpers, and `onLogs` streaming under Electron Node 24.18.0 (`exit=0`, all 4 checks passed).
+  5. Synced `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md` with Section 4 details.
+- **Amplifying notes:** Stopping here for Section 4 report; awaiting user approval to begin Section 5 (`macready-usr/agents/macready/` persona & final end-to-end verification).
+
+---
+
+## 2026-12-11 18:50:19 -05:00
+
+- **Title:** Section 5 Complete — MacReady Voice-Tuned Agent Profile & Full End-to-End Verification
+- **Description:** Created the custom `macready` Agent Zero profile in `macready-usr/agents/macready/`, configured `macready-ui/main.js` to use it by default, and verified the full stack end-to-end via `MacReady.bat --selftest`.
+- **Detailed actions taken:**
+  1. Created `macready-usr/agents/macready/agent.yaml`, `prompts/agent.system.main.role.md`, and `prompts/agent.system.main.specifics.md` following Agent Zero's `helpers/subagents.py` layered profile contract.
+  2. Updated `macready-ui/main.js` to default `agentProfile` to `'macready'` (including fallback for pre-existing `config.json` files).
+  3. Verified inside `macready-backend` that `subagents.get_available_agents_dict(None)` discovers `macready` (`title: MacReady`).
+  4. Ran `MacReady.bat --selftest`: all 7 live checks passed (`exit=0`), including Kokoro TTS, mute-blocking, Whisper STT, `macready_bridge` chat with `macready` profile (`READY`), and `control/stop`.
+  5. Synced `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md` with Section 5 completion and launch guide.
+- **Amplifying notes:** All 5 sections of the MacReady frontend & bridge port are complete and verified. Ready to launch `macready-ui\MacReady.bat` and optionally commit/push Sections 3–5 to `Alter-Ego.git`.
+
+---
+
+## 2026-12-11 18:51:34 -05:00
+
+- **Title:** Commit & Push Sections 3–5 to `Alter-Ego.git`
+- **Description:** Committed and pushed the completed two-way voice pipeline, WebGL visual state machine, collapsible HUD drawer, voice-tuned `macready` agent profile, and synchronized vault/worklog updates to `origin/main`.
+- **Detailed actions taken:**
+  1. Verified `git status --short` to ensure no secrets or ignored runtime files were staged.
+  2. Committed `macready-ui/voice-pipeline.js`, `macready-ui/index.html`, `macready-ui/main.js`, `macready-usr/agents/macready/*`, `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md`, and `WORKLOG.md`.
+  3. Pushed commit to `https://github.com/Jokerrwild/Alter-Ego.git` (`main`).
+- **Amplifying notes:** None.

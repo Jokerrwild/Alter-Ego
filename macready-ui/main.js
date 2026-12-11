@@ -54,7 +54,7 @@ const DEFAULT_CONFIG = {
     // Agent Zero container (macready-backend) and its macready_bridge plugin.
     backendUrl: 'http://127.0.0.1:5080',
     bridgeToken: '',            // only needed if MACREADY_BRIDGE_TOKEN is set on the backend (e.g. VPS)
-    agentProfile: '',           // set to 'macready' once the persona profile exists (Section 5)
+    agentProfile: 'macready',   // voice-tuned MacReady persona in macready-usr/agents/macready/
     contextId: '',              // current Agent Zero conversation; '' starts a new one
 
     // Lemonade Server (OpenAI-compatible) for speech-to-text and text-to-speech.
@@ -94,6 +94,9 @@ function loadConfig() {
         if (fs.existsSync(cfgPath)) {
             const raw = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
             config = { ...DEFAULT_CONFIG, ...raw };
+            if (!config.agentProfile) {
+                config.agentProfile = DEFAULT_CONFIG.agentProfile;
+            }
         }
     } catch (e) {
         console.error('Failed to load config:', e);
