@@ -8,7 +8,8 @@ const {
     Menu,
     Tray,
     ipcMain,
-    globalShortcut
+    globalShortcut,
+    dialog
 } = require('electron');
 const { execFile } = require('child_process');
 const fs = require('fs');
@@ -61,11 +62,16 @@ const DEFAULT_CONFIG = {
     lemonadeUrl: 'http://127.0.0.1:13305/api/v1',
     sttModel: 'Whisper-Large-v3-Turbo',
     ttsModel: 'kokoro-v1',
-    ttsVoice: 'am_michael+am_echo',
+    ttsVoice: 'am_michael.5+am_echo.5',
 
     // --- Always-listening controls ---
     startMuted: false,          // MacReady listens by default on launch
-    muteHotkey: 'CommandOrControl+Alt+M'
+    muteHotkey: 'CommandOrControl+Alt+M',
+
+    // --- Windows Host Bridge ---
+    // Allows MacReady's windows_host tool to run PowerShell commands on Windows 11 Pro.
+    hostBridgeEnabled: true,
+    hostBridgeRequireConfirm: true
 };
 
 let win = null;
@@ -79,6 +85,8 @@ let config = { ...DEFAULT_CONFIG };
 // listening (unless config.startMuted is true), matching the always-listening design.
 let micMuted = false;
 let registeredHotkey = null;
+let hostPollTimer = null;
+let hostPollBusy = false;
 
 function getConfigPath() {
     return path.join(app.getPath('userData'), 'config.json');
@@ -97,7 +105,7 @@ function loadConfig() {
             if (!config.agentProfile) {
                 config.agentProfile = DEFAULT_CONFIG.agentProfile;
             }
-            if (!config.ttsVoice || config.ttsVoice === 'af_heart') {
+            if (!config.ttsVoice || config.ttsVoice === 'af_heart' || config.ttsVoice === 'am_michael+am_echo') {
                 config.ttsVoice = DEFAULT_CONFIG.ttsVoice;
             }
         }
@@ -454,6 +462,104 @@ async function synthesizeSpeech(text, { voice } = {}) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Windows Host Bridge (executes approved PowerShell commands for Agent Zero)
+// ---------------------------------------------------------------------------
+function truncateHostOutput(text, maxChars = 12000) {
+    const s = String(text || '');
+    if (s.length <= maxChars) return s;
+    return s.slice(0, maxChars) + `\n...[truncated ${s.length - maxChars} chars]`;
+}
+
+function runPowerShellCommand(command, timeoutSec = 60) {
+    return new Promise((resolve) => {
+        const encoded = Buffer.from(String(command || ''), 'utf16le').toString('base64');
+        const timeoutMs = Math.max(5000, Math.min(300000, (Number(timeoutSec) || 60) * 1000));
+        execFile(
+            'powershell.exe',
+            ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded],
+            { timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024, windowsHide: true },
+            (err, stdout, stderr) => {
+                if (err) {
+                    const exitCode = typeof err.code === 'number' ? err.code : -1;
+                    resolve({
+                        ok: false,
+                        exit_code: exitCode,
+                        stdout: truncateHostOutput(stdout),
+                        stderr: truncateHostOutput(stderr),
+                        error: err.killed ? `Timed out after ${timeoutSec}s` : (stderr || err.message)
+                    });
+                    return;
+                }
+                resolve({
+                    ok: true,
+                    exit_code: 0,
+                    stdout: truncateHostOutput(stdout),
+                    stderr: truncateHostOutput(stderr),
+                    error: ''
+                });
+            }
+        );
+    });
+}
+
+async function pollHostBridgeOnce() {
+    if (!config.hostBridgeEnabled || hostPollBusy) return;
+    hostPollBusy = true;
+    try {
+        const poll = await httpJson(bridgeUrl('host_poll'), { headers: bridgeHeaders(), timeoutMs: 4000 });
+        if (!poll.ok || !poll.data || !poll.data.job) return;
+
+        const job = poll.data.job;
+        writeLog('INFO', `Host Bridge job ${job.job_id}: ${job.reason || job.command}`);
+
+        let approved = true;
+        if (config.hostBridgeRequireConfirm) {
+            const resp = await dialog.showMessageBox(win && !win.isDestroyed() ? win : null, {
+                type: 'question',
+                buttons: ['Allow', 'Deny'],
+                defaultId: 1,
+                cancelId: 1,
+                noLink: true,
+                title: 'MacReady — Windows Host Command',
+                message: job.reason || 'MacReady wants to run a PowerShell command on Windows 11 Pro:',
+                detail: job.command
+            });
+            approved = (resp.response === 0);
+        }
+
+        let outcome;
+        if (!approved) {
+            outcome = { ok: false, exit_code: -1, stdout: '', stderr: '', error: 'Denied by user' };
+            writeLog('WARN', `Host Bridge job ${job.job_id} denied by user`);
+        } else {
+            outcome = await runPowerShellCommand(job.command, job.timeout_sec);
+            writeLog('INFO', `Host Bridge job ${job.job_id} finished (exit=${outcome.exit_code})`);
+        }
+
+        await httpJson(bridgeUrl('host_result'), {
+            method: 'POST',
+            headers: bridgeHeaders(),
+            body: { job_id: job.job_id, ...outcome },
+            timeoutMs: 10000
+        });
+    } catch (e) {
+        writeLog('ERROR', `Host Bridge poll error: ${e.message}`);
+    } finally {
+        hostPollBusy = false;
+    }
+}
+
+function startHostBridgePolling() {
+    if (hostPollTimer) {
+        clearInterval(hostPollTimer);
+        hostPollTimer = null;
+    }
+    if (config.hostBridgeEnabled && !IS_SELFTEST) {
+        hostPollTimer = setInterval(pollHostBridgeOnce, 1000);
+    }
+}
+
 function getMenuTemplate() {
     return [
         {
@@ -471,6 +577,17 @@ function getMenuTemplate() {
         {
             label: 'New Conversation',
             click: () => newConversation()
+        },
+        {
+            label: 'Windows Host Bridge',
+            type: 'checkbox',
+            checked: Boolean(config.hostBridgeEnabled),
+            click: (item) => {
+                config.hostBridgeEnabled = item.checked;
+                saveConfigToDisk();
+                startHostBridgePolling();
+                if (win) win.webContents.send('config-updated', config);
+            }
         },
         { type: 'separator' },
         {
@@ -709,6 +826,7 @@ app.on('ready', () => {
     createTray();
     registerMuteHotkey();
     updateMenus();
+    startHostBridgePolling();
 });
 
 ipcMain.handle('get-initial-state', () => {
@@ -730,6 +848,7 @@ ipcMain.on('save-config', (_e, partial) => {
         registerMuteHotkey();
     }
     saveConfigToDisk();
+    startHostBridgePolling();
     updateMenus();
 });
 
@@ -792,6 +911,9 @@ ipcMain.handle('macready:speak', (_e, text, opts) => synthesizeSpeech(text, opts
 app.on('will-quit', () => {
     if (bottomInterval) {
         clearInterval(bottomInterval);
+    }
+    if (hostPollTimer) {
+        clearInterval(hostPollTimer);
     }
     globalShortcut.unregisterAll();
 });

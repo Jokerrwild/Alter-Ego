@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "usr/plugins/_telegram_integration/.toggle-0",
+      "backup": "ff61441f639e647fca6ac4f06f58b869e7edee1082b2c77535973e4f5d08b0db.backup",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

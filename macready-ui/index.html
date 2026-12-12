@@ -417,7 +417,7 @@
                     <div class="control-row">
                         <label for="cfg-tts-voice">MacReady Voice</label>
                         <select id="cfg-tts-voice">
-                            <option value="am_michael+am_echo">Michael + Echo (Blend)</option>
+                            <option value="am_michael.5+am_echo.5">Michael + Echo (50/50 Blend)</option>
                             <option value="am_michael">Michael (am_michael)</option>
                             <option value="am_echo">Echo (am_echo)</option>
                             <option value="af_heart">Heart (af_heart)</option>
@@ -528,6 +528,18 @@
                     <div class="control-row">
                         <label for="cfg-debug-log">Enable debug logging</label>
                         <input id="cfg-debug-log" type="checkbox">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="section-title">Windows Host Bridge</div>
+                    <div class="control-row">
+                        <label for="cfg-host-bridge">Allow Windows host commands</label>
+                        <input id="cfg-host-bridge" type="checkbox">
+                    </div>
+                    <div class="control-row">
+                        <label for="cfg-host-confirm">Confirm before running commands</label>
+                        <input id="cfg-host-confirm" type="checkbox">
                     </div>
                 </div>
             </div>
@@ -993,7 +1005,7 @@
             document.body.classList.toggle('locked', Boolean(state.lockPosition));
             document.getElementById('cfg-audio-device').value = state.audioDevice;
             document.getElementById('audio-device-select').value = state.audioDevice;
-            document.getElementById('cfg-tts-voice').value = state.ttsVoice || 'am_michael+am_echo';
+            document.getElementById('cfg-tts-voice').value = state.ttsVoice || 'am_michael.5+am_echo.5';
             document.getElementById('cfg-sensitivity').value = state.sensitivity;
             document.getElementById('val-sensitivity').textContent = `${Number(state.sensitivity).toFixed(2)}x`;
             document.getElementById('cfg-smoothing').value = state.smoothing;
@@ -1019,6 +1031,8 @@
             document.getElementById('cfg-skip-taskbar').checked = Boolean(state.skipTaskbar);
             document.getElementById('cfg-open-login').checked = Boolean(state.openAtLogin);
             document.getElementById('cfg-debug-log').checked = Boolean(state.debugLogging);
+            document.getElementById('cfg-host-bridge').checked = state.hostBridgeEnabled !== false;
+            document.getElementById('cfg-host-confirm').checked = state.hostBridgeRequireConfirm !== false;
         }
 
         document.getElementById('start-btn').addEventListener('click', () => {
@@ -1118,6 +1132,12 @@
         });
         document.getElementById('cfg-debug-log').addEventListener('change', (e) => {
             persistConfig({ debugLogging: e.target.checked });
+        });
+        document.getElementById('cfg-host-bridge').addEventListener('change', (e) => {
+            persistConfig({ hostBridgeEnabled: e.target.checked });
+        });
+        document.getElementById('cfg-host-confirm').addEventListener('change', (e) => {
+            persistConfig({ hostBridgeRequireConfirm: e.target.checked });
         });
 
         document.getElementById('reset-defaults-btn').addEventListener('click', () => {

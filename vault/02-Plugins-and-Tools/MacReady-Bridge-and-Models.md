@@ -1,7 +1,7 @@
 # MacReady Backend, Lemonade Models & `macready_bridge` Plugin
 
-**Last Updated:** 2026-12-11 19:30:03 -05:00  
-**Current Phase:** Sections 1–5 Complete · Memory Recall Fixed · Docker MCP (`ai_coding`) & Kokoro Voices (`am_michael+am_echo`) Configured
+**Last Updated:** 2026-12-11 20:06:00 -05:00  
+**Current Phase:** Sections 1–5 Complete · `a0` CLI (`v2.16`) & Native Windows Host Bridge (`windows_host`) Ready
 
 ---
 
@@ -17,7 +17,7 @@
   - Mounts `/var/run/docker.sock` and `${USERPROFILE:-~}/.docker/mcp:/root/.docker/mcp`.
   - Connected in `macready-usr/settings.json` (`mcp_servers.docker_mcp`, `type: "streamable-http"`, `init_timeout: 30`); verified `connected: True`, `13` tools discovered across `ai_coding` (`context7`, `sequentialthinking`, `duckduckgo`, `filesystem`, `desktop-commander`, `markdownify`).
 - **Kokoro TTS Voice (`macready-ui/`):**
-  - Default set to **`am_michael+am_echo`** (Kokoro `+` voice blend, verified `HTTP 200` on Lemonade Server; comma syntax returns `500`), with a **MacReady Voice** dropdown in Settings (`am_michael+am_echo`, `am_michael`, `am_echo`, `af_heart`).
+  - Default set to **`am_michael.5+am_echo.5`** (50/50 weighted blend for Lemonade Server's `koko.exe`; verified `maxF=0.574` crystal-clear Whisper round-trip). Note: unweighted `am_michael+am_echo` sums vectors without normalizing (`maxF=12.963`, garbled), and comma-separated `am_michael,am_echo` is Agent Zero's in-container `_kokoro_tts` syntax (returns `HTTP 500` on Lemonade `koko.exe`). Settings dropdown also offers `am_michael`, `am_echo`, and `af_heart`.
 - **Useful Commands:**
   - Stop/Start: `docker compose -f a:\AI-Projects\Agent-Zero\docker-compose.yml stop|start`
   - Reload Python plugins after editing `macready-usr/`: `docker exec macready-backend supervisorctl restart run_ui`
@@ -29,11 +29,11 @@
 
 - **Files:**
   - `macready-usr/plugins/_model_config/presets.yaml`
-  - `macready-usr/plugins/_model_config/config.json` (`{"model_preset": "Default"}`)
+  - `macready-usr/plugins/_model_config/config.json` (`{"model_preset": "MacReady Fast"}`)
 - **Endpoint from Container:** `http://host.docker.internal:13305/api/v1` (provider `other`, `api_key: lemonade`, `a0_api_mode: chat`)
 - **Presets Configured:**
-  - **Default:** Chat = `Gemma-4-12B-it-GGUF`, Utility = `Gemma-4-12B-it-GGUF`, Embedding = `huggingface` / `sentence-transformers/all-MiniLM-L6-v2` (local in-container)
-  - **MacReady Fast:** Chat = `google` / `gemini-3.5-flash-lite`, Utility = `google` / `gemini-3.1-flash-lite` (Google API key configured), Embedding = `huggingface` / `sentence-transformers/all-MiniLM-L6-v2` (local in-container)
+  - **MacReady Fast (Active):** Chat = `google` / `gemini-3.5-flash-lite` (cloud, 256k ctx, vision), Utility = `other` / `Bonsai-8B-gguf` (local Lemonade GPU, 1.08 GB — zero LLM swapping!), Embedding = `huggingface` / `sentence-transformers/all-MiniLM-L6-v2` (local in-container). Verified live: `7.71s` cold turn end-to-end.
+  - **Default (100% Local):** Chat = `Gemma-4-12B-it-GGUF`, Utility = `Gemma-4-12B-it-GGUF`, Embedding = `huggingface` / `sentence-transformers/all-MiniLM-L6-v2` (local in-container).
 - **Critical Findings:**
   1. Lemonade Server defaults to `Max Models/Type = 1`. Setting `utility` to match `chat` prevents Lemonade from evicting and reloading the chat LLM during memory/utility calls.
   2. Lemonade's `llama-server` enforces a 512-token physical batch size on `embeddinggemma-300m-GGUF`, causing `HTTP 500` during automatic memory recall once chat history exceeds 512 tokens (`memory_recall_history_len: 10000`). Switching the embedding slot to Agent Zero's built-in local `huggingface` / `sentence-transformers/all-MiniLM-L6-v2` (`LocalSentenceTransformerWrapper`) auto-truncates long recall queries, automatically re-indexes existing FAISS memories, and frees Lemonade's GPU embedding slot.
@@ -49,6 +49,10 @@
   - `POST /chat` (`api/chat.py`): accepts `message`, `context_id`, `agent_profile`, `async_mode` (default `true`). Creates/reuses `AgentContext`, logs user message, dispatches `context.communicate(...)`.
   - `POST /status` (`api/status.py`): accepts `context_id`, `log_from`. Unpacks `context.log.output(start=log_from).items` (`LogOutput.items`), returning `state` (`idle` / `thinking` / `paused`), `running`, `paused`, `log_length`, `logs`, and `latest_response`.
   - `POST /control` (`api/control.py`): accepts `context_id`, `action` (`stop` | `pause` | `resume` | `nudge` | `reset`).
+  - `GET/POST /host_poll` (`api/host_poll.py`) & `POST /host_result` (`api/host_result.py`): job queue (`helpers/host_queue.py`) for the `windows_host` tool (`tools/windows_host.py`, `prompts/agent.system.tool.windows_host.md`).
+- **Windows 11 Pro Host Access (2 Paths):**
+  1. **Official `a0` CLI (`v2.16`):** Installed at `C:\Users\Aldrik\.local\bin\a0.exe`. Connect with `a0 --host http://127.0.0.1:5080` (`F3` host files, `F4` host shell).
+  2. **Native `macready-ui` Windows Host Bridge:** `macready-ui/main.js` polls `/host_poll` every `1000ms`, pops up a native **Allow / Deny** confirmation dialog (`hostBridgeRequireConfirm: true`), executes approved PowerShell via `powershell.exe -EncodedCommand`, and posts output to `/host_result` (toggleable in Tray & Settings).
 
 ---
 

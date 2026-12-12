@@ -346,3 +346,54 @@ Each entry follows this structure:
   2. Committed `.gitignore`, `docker-compose.yml`, `macready-ui/{main.js,index.html}`, `macready-usr/{settings.json,plugins/_model_config/presets.yaml}`, `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md`, and `WORKLOG.md`.
   3. Pushed commit to `https://github.com/Jokerrwild/Alter-Ego.git` (`main`).
 - **Amplifying notes:** `macready-usr/secrets.env` and `macready-usr/.env` remain strictly excluded from Git.
+
+---
+
+## 2026-12-11 20:06:00 -05:00
+
+- **Title:** Install `a0` CLI & Build Native Windows Host Bridge (`windows_host`)
+- **Description:** Installed the official `a0` CLI (`v2.16`) on Windows 11 Pro and built a native, confirmation-gated Windows PowerShell host bridge between `macready_bridge` and `macready-ui`.
+- **Detailed actions taken:**
+  1. Installed `a0` (`v2.16`) via `https://cli.agent-zero.ai/install.ps1` (`C:\Users\Aldrik\.local\bin\a0.exe`) and verified `a0 --version` and `a0 --help`.
+  2. Created `macready-usr/plugins/macready_bridge/helpers/host_queue.py`, `api/host_poll.py`, `api/host_result.py`, `tools/windows_host.py` (`WindowsHost`), and `prompts/agent.system.tool.windows_host.md`.
+  3. Added Windows Host Bridge polling (`pollHostBridgeOnce`), native Allow/Deny `dialog.showMessageBox` confirmation (`hostBridgeRequireConfirm: true`), `powershell.exe -EncodedCommand` execution, and tray/Settings toggles to `macready-ui/main.js` and `macready-ui/index.html`.
+  4. Verified `main.js` and `index.html` syntax (`exit=0`), `WindowsHost` tool + prompt discovery inside `macready-backend`, and live `/host_poll` + `/host_result` endpoints.
+  5. Synced `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md`.
+- **Amplifying notes:** Relaunch `MacReady.bat` to activate the native Windows Host Bridge poller; launch `a0 --host http://127.0.0.1:5080` from an Administrator PowerShell window when elevated Windows Updates/DISM/SFC tasks are needed.
+
+---
+
+## 2026-12-11 20:08:59 -05:00
+
+- **Title:** Commit & Push Hybrid `MacReady Fast` Preset, Voice Blend Fix & Windows Host Bridge to `Alter-Ego.git`
+- **Description:** Committed and pushed the `MacReady Fast` hybrid model preset (`gemini-3.5-flash-lite` + `Bonsai-8B-gguf`), Kokoro `am_michael.5+am_echo.5` voice blend fix, native Windows Host Bridge (`windows_host` tool + `host_poll`/`host_result` + `macready-ui` confirmation executor), and updated vault/worklog to `origin/main`.
+- **Detailed actions taken:**
+  1. Verified `git status --short` to ensure no secrets or ignored runtime files were staged.
+  2. Committed `macready-ui/{main.js,index.html}`, `macready-usr/plugins/_model_config/{config.json,presets.yaml}`, `macready-usr/plugins/macready_bridge/{api/host_poll.py,api/host_result.py,helpers/host_queue.py,tools/windows_host.py,prompts/agent.system.tool.windows_host.md}`, `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md`, and `WORKLOG.md`.
+  3. Pushed commit to `https://github.com/Jokerrwild/Alter-Ego.git` (`main`).
+- **Amplifying notes:** None.
+
+---
+
+## 2026-12-11 19:46:30 -05:00
+
+- **Title:** Resolve Slow Response Latency — Activate Hybrid `MacReady Fast` (`gemini-3.5-flash-lite` + `Bonsai-8B-gguf`)
+- **Description:** Diagnosed multi-minute response latency caused by single-slot GPU queueing on local `Gemma-4-12B-it-GGUF` (compounded by 13 Docker MCP tool schemas + reasoning tokens + utility calls), and switched the active preset to `MacReady Fast` pairing Google `gemini-3.5-flash-lite` (chat) with local Lemonade `Bonsai-8B-gguf` (utility).
+- **Detailed actions taken:**
+  1. Diagnosed `Gemma-4-12B-it-GGUF` stuck in `in_use` on Lemonade Server (>30s timeout even on a 2-token direct request).
+  2. Updated `macready-usr/plugins/_model_config/presets.yaml` (`MacReady Fast` utility -> `other` / `Bonsai-8B-gguf` at `http://host.docker.internal:13305/api/v1`) and set `macready-usr/plugins/_model_config/config.json` to `{"model_preset": "MacReady Fast"}`.
+  3. Restarted `run_ui`, verified resolved slots (`CHAT: google gemini-3.5-flash-lite`, `UTIL: other Bonsai-8B-gguf`, `EMB: huggingface sentence-transformers/all-MiniLM-L6-v2`), and ran a live timed chat test (`7.71s` cold turn, `"MacReady is online and operating at maximum speed."`).
+  4. Synced `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md`.
+- **Amplifying notes:** Hybrid split eliminates Lemonade `Max Models/Type = 1` LLM swapping while keeping Utility (`Bonsai-8B-gguf`), Embeddings (`all-MiniLM-L6-v2`), Whisper STT (NPU), and Kokoro TTS (`am_michael+am_echo`) 100% local.
+
+---
+
+## 2026-12-11 19:50:48 -05:00
+
+- **Title:** Fix Garbled Kokoro TTS Voice Blend (`am_michael.5+am_echo.5`)
+- **Description:** Diagnosed garbled TTS audio caused by Lemonade Server's `koko.exe` summing unweighted `am_michael+am_echo` voice vectors (`maxF=12.963`, 13x clipping), and switched `macready-ui` to `koko.exe`'s normalized 50/50 blend syntax `am_michael.5+am_echo.5` (`maxF=0.574`, crystal clear).
+- **Detailed actions taken:**
+  1. Inspected 32-bit float WAV output from `http://127.0.0.1:13305/api/v1/audio/speech` and round-tripped through Whisper STT: unweighted `am_michael+am_echo` peaked at `12.963` (garbled), comma `am_michael,am_echo` returned `HTTP 500` on `koko.exe` (comma syntax is for Agent Zero's in-container `_kokoro_tts`), whereas `am_michael.5+am_echo.5` peaked at `0.574` and transcribed cleanly (`"Hello Aldrich, MacReady is online and crystal clear."`).
+  2. Updated `macready-ui/main.js`, `macready-ui/index.html`, and `%APPDATA%\MacReady\config.json` to `am_michael.5+am_echo.5`.
+  3. Synced `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md`.
+- **Amplifying notes:** Relaunch `MacReady.bat` to hear the clean `am_michael.5+am_echo.5` blend.
