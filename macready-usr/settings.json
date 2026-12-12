@@ -1,0 +1,84 @@
+{
+    "version": "unknown",
+    "api_keys": {},
+    "auth_login": "",
+    "auth_password": "",
+    "root_password": "",
+    "agent_profile": "agent0",
+    "agent_knowledge_subdir": "custom",
+    "max_consecutive_unusable_responses": 5,
+    "timezone": "auto",
+    "time_format": "12h",
+    "ui_control_visibility": {
+        "canvas:browser": {
+            "mobile": true,
+            "desktop": true
+        },
+        "canvas:desktop": {
+            "mobile": true,
+            "desktop": true
+        },
+        "canvas:editor": {
+            "mobile": true,
+            "desktop": true
+        },
+        "canvas:files": {
+            "mobile": true,
+            "desktop": true
+        },
+        "projectSelector": {
+            "mobile": true,
+            "desktop": true
+        },
+        "time": {
+            "mobile": false,
+            "desktop": true
+        },
+        "connectionStatus": {
+            "mobile": true,
+            "desktop": true
+        },
+        "contextWindowUsage": {
+            "mobile": true,
+            "desktop": true
+        },
+        "rightCanvasRail": {
+            "mobile": true,
+            "desktop": true
+        }
+    },
+    "workdir_path": "/a0/usr/workdir",
+    "workdir_show": true,
+    "workdir_max_depth": 5,
+    "workdir_max_files": 20,
+    "workdir_max_folders": 20,
+    "workdir_max_lines": 250,
+    "workdir_gitignore": "# Python environments & cache\nvenv/**\n.venv/**\n**/__pycache__/**\n\n# Node.js dependencies\n**/node_modules/**\n**/.npm/**\n\n# Version control metadata\n**/.git/**",
+    "remote_tree_inherit": true,
+    "remote_tree_max_depth": 5,
+    "remote_tree_max_files": 20,
+    "remote_tree_max_folders": 20,
+    "remote_tree_max_lines": 250,
+    "file_browser_remember_last_directory": true,
+    "file_browser_max_text_size_mb": 10,
+    "file_browser_max_transfer_size_mb": 100,
+    "file_browser_max_extract_size_mb": 100,
+    "file_browser_max_archive_entries": 1000,
+    "rfc_auto_docker": true,
+    "rfc_url": "localhost",
+    "rfc_password": "",
+    "rfc_port_http": 55080,
+    "websocket_server_restart_enabled": true,
+    "uvicorn_access_logs_enabled": false,
+    "mcp_servers": "{\n    \"mcpServers\": {\n        \"docker_mcp\": {\n            \"type\": \"streamable-http\",\n            \"url\": \"http://macready-mcp-gateway:8811/mcp\",\n            \"init_timeout\": 30\n        }\n    }\n}",
+    "mcp_client_init_timeout": 30,
+    "mcp_client_tool_timeout": 120,
+    "mcp_server_enabled": false,
+    "mcp_server_token": "",
+    "a2a_server_enabled": false,
+    "variables": "",
+    "secrets": "",
+    "litellm_global_kwargs": {},
+    "update_check_enabled": true,
+    "chat_inherit_project": true
+}

@@ -3,6 +3,8 @@
     provider: other
     name: Gemma-4-12B-it-GGUF
     api_base: http://host.docker.internal:13305/api/v1
+    kwargs:
+      api_key: lemonade
     ctx_length: 32768
     ctx_history: 0.7
     vision: true
@@ -10,51 +12,41 @@
     rl_requests: 0
     rl_input: 0
     rl_output: 0
-    kwargs:
-      api_key: lemonade
   utility:
     provider: other
     name: Gemma-4-12B-it-GGUF
     api_base: http://host.docker.internal:13305/api/v1
+    kwargs:
+      api_key: lemonade
     ctx_length: 32768
     ctx_input: 0.7
     rl_requests: 0
     rl_input: 0
     rl_output: 0
-    kwargs:
-      api_key: lemonade
   embedding:
-    provider: other
-    name: embeddinggemma-300m-GGUF
-    api_base: http://host.docker.internal:13305/api/v1
+    provider: huggingface
+    name: sentence-transformers/all-MiniLM-L6-v2
+    api_base: ''
+    kwargs: {}
     rl_requests: 0
     rl_input: 0
-    kwargs:
-      api_key: lemonade
 - name: MacReady Fast
   chat:
-    provider: other
-    name: Gemma-4-E4B-it-GGUF
-    api_base: http://host.docker.internal:13305/api/v1
-    ctx_length: 32768
+    provider: google
+    name: gemini-3.5-flash-lite
+    api_base: ''
+    ctx_length: 256000
     ctx_history: 0.7
     vision: true
     max_embeds: 10
     rl_requests: 0
     rl_input: 0
     rl_output: 0
-    kwargs:
-      api_key: lemonade
   utility:
-    provider: other
-    name: Gemma-4-E4B-it-GGUF
-    api_base: http://host.docker.internal:13305/api/v1
-    ctx_length: 32768
-    kwargs:
-      api_key: lemonade
+    provider: google
+    name: gemini-3.1-flash-lite
+    api_base: ''
   embedding:
-    provider: other
-    name: embeddinggemma-300m-GGUF
-    api_base: http://host.docker.internal:13305/api/v1
-    kwargs:
-      api_key: lemonade
+    provider: huggingface
+    name: sentence-transformers/all-MiniLM-L6-v2
+    api_base: ''

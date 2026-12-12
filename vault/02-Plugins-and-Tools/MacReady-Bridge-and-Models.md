@@ -1,7 +1,7 @@
 # MacReady Backend, Lemonade Models & `macready_bridge` Plugin
 
-**Last Updated:** 2026-12-11 18:50:19 -05:00  
-**Current Phase:** Sections 1–5 Complete · MacReady Desktop Voice Assistant Ready to Launch (`MacReady.bat`)
+**Last Updated:** 2026-12-11 19:30:03 -05:00  
+**Current Phase:** Sections 1–5 Complete · Memory Recall Fixed · Docker MCP (`ai_coding`) & Kokoro Voices (`am_michael+am_echo`) Configured
 
 ---
 
@@ -12,6 +12,12 @@
 - **Persistent State:** `./macready-usr -> /a0/usr`
 - **Host Bridge:** `extra_hosts: ["host.docker.internal:host-gateway"]`
 - **Limits & Restart:** `nofile: 65535`, `restart: unless-stopped`
+- **Docker MCP Gateway Sidecar (`macready-mcp-gateway`):**
+  - Image: `docker/mcp-gateway:v2` on internal Compose network (`http://macready-mcp-gateway:8811/mcp`, `--transport=streaming --profile=ai_coding --allow-unauthenticated --long-lived`).
+  - Mounts `/var/run/docker.sock` and `${USERPROFILE:-~}/.docker/mcp:/root/.docker/mcp`.
+  - Connected in `macready-usr/settings.json` (`mcp_servers.docker_mcp`, `type: "streamable-http"`, `init_timeout: 30`); verified `connected: True`, `13` tools discovered across `ai_coding` (`context7`, `sequentialthinking`, `duckduckgo`, `filesystem`, `desktop-commander`, `markdownify`).
+- **Kokoro TTS Voice (`macready-ui/`):**
+  - Default set to **`am_michael+am_echo`** (Kokoro `+` voice blend, verified `HTTP 200` on Lemonade Server; comma syntax returns `500`), with a **MacReady Voice** dropdown in Settings (`am_michael+am_echo`, `am_michael`, `am_echo`, `af_heart`).
 - **Useful Commands:**
   - Stop/Start: `docker compose -f a:\AI-Projects\Agent-Zero\docker-compose.yml stop|start`
   - Reload Python plugins after editing `macready-usr/`: `docker exec macready-backend supervisorctl restart run_ui`
@@ -26,9 +32,11 @@
   - `macready-usr/plugins/_model_config/config.json` (`{"model_preset": "Default"}`)
 - **Endpoint from Container:** `http://host.docker.internal:13305/api/v1` (provider `other`, `api_key: lemonade`, `a0_api_mode: chat`)
 - **Presets Configured:**
-  - **Default:** Chat = `Gemma-4-12B-it-GGUF`, Utility = `Gemma-4-12B-it-GGUF`, Embedding = `embeddinggemma-300m-GGUF`
-  - **MacReady Fast:** Chat = `Gemma-4-E4B-it-GGUF`, Utility = `Gemma-4-E4B-it-GGUF`, Embedding = `embeddinggemma-300m-GGUF`
-- **Critical Finding:** Lemonade Server defaults to `Max Models/Type = 1`. Setting `utility` to match `chat` prevents Lemonade from evicting and reloading the chat LLM during memory/utility calls, while keeping `llm`, `embedding`, `tts` (`kokoro-v1`), and `transcription` (`Whisper-Large-v3-Turbo`) resident simultaneously.
+  - **Default:** Chat = `Gemma-4-12B-it-GGUF`, Utility = `Gemma-4-12B-it-GGUF`, Embedding = `huggingface` / `sentence-transformers/all-MiniLM-L6-v2` (local in-container)
+  - **MacReady Fast:** Chat = `google` / `gemini-3.5-flash-lite`, Utility = `google` / `gemini-3.1-flash-lite` (Google API key configured), Embedding = `huggingface` / `sentence-transformers/all-MiniLM-L6-v2` (local in-container)
+- **Critical Findings:**
+  1. Lemonade Server defaults to `Max Models/Type = 1`. Setting `utility` to match `chat` prevents Lemonade from evicting and reloading the chat LLM during memory/utility calls.
+  2. Lemonade's `llama-server` enforces a 512-token physical batch size on `embeddinggemma-300m-GGUF`, causing `HTTP 500` during automatic memory recall once chat history exceeds 512 tokens (`memory_recall_history_len: 10000`). Switching the embedding slot to Agent Zero's built-in local `huggingface` / `sentence-transformers/all-MiniLM-L6-v2` (`LocalSentenceTransformerWrapper`) auto-truncates long recall queries, automatically re-indexes existing FAISS memories, and frees Lemonade's GPU embedding slot.
 
 ---
 

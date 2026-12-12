@@ -8,6 +8,8 @@ macready-ui/dist/
 
 # MacReady runtime state & secrets (keep custom plugins & model presets tracked)
 macready-usr/.env
+macready-usr/*.env
+macready-usr/.time_travel/
 macready-usr/chats/
 macready-usr/memory/
 macready-usr/uploads/
@@ -23,6 +25,7 @@ macready-usr/.gitkeep
 macready-usr/plugins/_oauth/
 macready-usr/plugins/_office/
 macready-usr/plugins/_whisper_stt/
+macready-usr/plugins/_kokoro_tts/
 macready-usr/plugins/**/*.bak
 macready-usr/plugins/**/*.lock
 macready-usr/**/__pycache__/

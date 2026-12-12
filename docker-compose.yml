@@ -1,4 +1,18 @@
 services:
+  macready-mcp-gateway:
+    image: docker/mcp-gateway:v2
+    container_name: macready-mcp-gateway
+    command:
+      - --transport=streaming
+      - --port=8811
+      - --profile=ai_coding
+      - --allow-unauthenticated
+      - --long-lived
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${USERPROFILE:-~}/.docker/mcp:/root/.docker/mcp
+    restart: unless-stopped
+
   macready-backend:
     build:
       context: ./agent-zero

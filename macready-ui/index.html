@@ -415,6 +415,15 @@
                         </select>
                     </div>
                     <div class="control-row">
+                        <label for="cfg-tts-voice">MacReady Voice</label>
+                        <select id="cfg-tts-voice">
+                            <option value="am_michael+am_echo">Michael + Echo (Blend)</option>
+                            <option value="am_michael">Michael (am_michael)</option>
+                            <option value="am_echo">Echo (am_echo)</option>
+                            <option value="af_heart">Heart (af_heart)</option>
+                        </select>
+                    </div>
+                    <div class="control-row">
                         <label for="cfg-sensitivity">Sensitivity</label>
                         <input id="cfg-sensitivity" type="range" min="0" max="3" step="0.05" value="1">
                         <span id="val-sensitivity" class="control-val">1.00x</span>
@@ -984,6 +993,7 @@
             document.body.classList.toggle('locked', Boolean(state.lockPosition));
             document.getElementById('cfg-audio-device').value = state.audioDevice;
             document.getElementById('audio-device-select').value = state.audioDevice;
+            document.getElementById('cfg-tts-voice').value = state.ttsVoice || 'am_michael+am_echo';
             document.getElementById('cfg-sensitivity').value = state.sensitivity;
             document.getElementById('val-sensitivity').textContent = `${Number(state.sensitivity).toFixed(2)}x`;
             document.getElementById('cfg-smoothing').value = state.smoothing;
@@ -1023,6 +1033,10 @@
         document.getElementById('cfg-audio-device').addEventListener('change', (e) => {
             persistConfig({ audioDevice: e.target.value });
             if (audioStarted) startAudioCapture(e.target.value);
+        });
+        document.getElementById('cfg-tts-voice').addEventListener('change', (e) => {
+            persistConfig({ ttsVoice: e.target.value });
+            showToast(`Voice: ${e.target.value}`);
         });
         document.getElementById('cfg-sensitivity').addEventListener('input', (e) => {
             const v = parseFloat(e.target.value);

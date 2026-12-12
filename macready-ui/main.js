@@ -61,7 +61,7 @@ const DEFAULT_CONFIG = {
     lemonadeUrl: 'http://127.0.0.1:13305/api/v1',
     sttModel: 'Whisper-Large-v3-Turbo',
     ttsModel: 'kokoro-v1',
-    ttsVoice: 'af_heart',
+    ttsVoice: 'am_michael+am_echo',
 
     // --- Always-listening controls ---
     startMuted: false,          // MacReady listens by default on launch
@@ -96,6 +96,9 @@ function loadConfig() {
             config = { ...DEFAULT_CONFIG, ...raw };
             if (!config.agentProfile) {
                 config.agentProfile = DEFAULT_CONFIG.agentProfile;
+            }
+            if (!config.ttsVoice || config.ttsVoice === 'af_heart') {
+                config.ttsVoice = DEFAULT_CONFIG.ttsVoice;
             }
         }
     } catch (e) {

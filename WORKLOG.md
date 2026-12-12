@@ -306,3 +306,43 @@ Each entry follows this structure:
   2. Committed `macready-ui/voice-pipeline.js`, `macready-ui/index.html`, `macready-ui/main.js`, `macready-usr/agents/macready/*`, `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md`, and `WORKLOG.md`.
   3. Pushed commit to `https://github.com/Jokerrwild/Alter-Ego.git` (`main`).
 - **Amplifying notes:** None.
+
+---
+
+## 2026-12-11 19:20:41 -05:00
+
+- **Title:** Fix Memory Recall 500 Errors by Switching Embeddings to Local `all-MiniLM-L6-v2`
+- **Description:** Diagnosed automatic memory recall failures (`HTTP 500: input (802..2211 tokens) is too large to process` vs Lemonade `llama-server` 512-token physical batch size) and switched the embedding model in `presets.yaml` to Agent Zero's built-in local `huggingface` / `sentence-transformers/all-MiniLM-L6-v2`.
+- **Detailed actions taken:**
+  1. Inspected `/a0/usr/chats/Qg3S9hBl/chat.json` and traced `Memory recall error` to `_50_recall_memories.py` sending up to `10,000` chars (`memory_recall_history_len`) to `embeddinggemma-300m-GGUF` on Lemonade Server's 512-token batch limit.
+  2. Updated `macready-usr/plugins/_model_config/presets.yaml` (both `Default` and `MacReady Fast` presets) to use `provider: huggingface`, `name: sentence-transformers/all-MiniLM-L6-v2` while leaving chat/utility settings intact.
+  3. Restarted `run_ui` and verified inside `macready-backend`: 2,500-token query embedded cleanly (384 dimensions), FAISS automatically re-indexed existing memories via `embedding.json` mismatch detection, and all 5 saved memories about Aldrik recalled cleanly.
+  4. Updated `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md` with the root cause and fix.
+- **Amplifying notes:** Also frees Lemonade Server's GPU embedding slot for `Gemma-4-12B-it-GGUF`.
+
+---
+
+## 2026-12-11 19:30:03 -05:00
+
+- **Title:** Connect Docker MCP Toolkit (`ai_coding`) & Configure Kokoro Voices (`am_michael+am_echo`)
+- **Description:** Added a dedicated `macready-mcp-gateway` sidecar to `docker-compose.yml` serving Docker MCP Toolkit's `ai_coding` profile to Agent Zero over Streamable HTTP, and configured MacReady's Kokoro TTS voice to blend `am_michael+am_echo`.
+- **Detailed actions taken:**
+  1. Added `macready-mcp-gateway` (`docker/mcp-gateway:v2`, `--transport=streaming --port=8811 --profile=ai_coding --allow-unauthenticated --long-lived`) to `a:\AI-Projects\Agent-Zero\docker-compose.yml` mounting `/var/run/docker.sock` and `${USERPROFILE:-~}/.docker/mcp:/root/.docker/mcp`.
+  2. Set missing `markdownify.paths=["a:\\"]` in Docker MCP profile `ai_coding` via `docker mcp profile config` so all 6 servers validate and start cleanly.
+  3. Configured `docker_mcp` (`type: "streamable-http"`, `url: "http://macready-mcp-gateway:8811/mcp"`, `init_timeout: 30`) in `macready-usr/settings.json`, restarted `run_ui`, and verified `MCPConfig.get_instance().get_servers_status()` returned `connected: True`, `tool_count: 13`.
+  4. Verified Lemonade Server Kokoro TTS supports `+` voice blending (`am_michael+am_echo` -> `HTTP 200`, `184,844` bytes; `am_michael` & `am_echo` individually also `HTTP 200`; comma syntax returns `HTTP 500`).
+  5. Updated `macready-ui/main.js` (`DEFAULT_CONFIG.ttsVoice = 'am_michael+am_echo'`), `%APPDATA%\MacReady\config.json`, and added a **MacReady Voice** selector in `macready-ui/index.html` Settings.
+  6. Synced `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md`.
+- **Amplifying notes:** Restart `MacReady.bat` if it is currently open so the Electron window picks up the new `am_michael+am_echo` voice and Settings dropdown.
+
+---
+
+## 2026-12-11 19:32:58 -05:00
+
+- **Title:** Commit & Push Memory Recall Fix, Docker MCP Gateway & Kokoro Voices to `Alter-Ego.git`
+- **Description:** Updated `.gitignore` to exclude `macready-usr/*.env` (`secrets.env`), `.time_travel/`, and `_kokoro_tts/` runtime files, then committed and pushed all configuration, frontend, vault, and worklog updates to `origin/main`.
+- **Detailed actions taken:**
+  1. Verified `macready-usr/settings.json` contained no secrets/API keys and added `macready-usr/*.env`, `macready-usr/.time_travel/`, and `macready-usr/plugins/_kokoro_tts/` to `.gitignore`.
+  2. Committed `.gitignore`, `docker-compose.yml`, `macready-ui/{main.js,index.html}`, `macready-usr/{settings.json,plugins/_model_config/presets.yaml}`, `vault/02-Plugins-and-Tools/MacReady-Bridge-and-Models.md`, and `WORKLOG.md`.
+  3. Pushed commit to `https://github.com/Jokerrwild/Alter-Ego.git` (`main`).
+- **Amplifying notes:** `macready-usr/secrets.env` and `macready-usr/.env` remain strictly excluded from Git.
